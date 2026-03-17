@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Manager</title>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+  <div class="container">
+    <h1>Student Manager</h1>
+
+    <h2>Add Student</h2>
+    <form id="studentForm">
+      
+      <div class="form-group">
+        <label for="studentName">Student Name</label>
+        <input type="text" id="studentName" name="studentName" required />
+      </div>
+
+      <div class="form-group">
+        <label for="studentNumber">Student Roll Number</label>
+        <input type="number" id="studentNumber" name="studentNumber" required />
+      </div>
+
+      <div class="form-group">
+        <label for="studentEmail">Student Email</label>
+        <input type="email" id="studentEmail" name="studentEmail" required />
+      </div>
+
+    <div class="form-group">
+    <label>Student Branch</label>
+    
+    <div class="radio-group">
+        <label class="radio-option">
+        <input type="radio" name="branch" value="MCA">
+        <span>MCA</span>
+        </label>
+
+        <label class="radio-option">
+        <input type="radio" name="branch" value="MTech">
+        <span>MTech</span>
+        </label>
+
+        <label class="radio-option">
+        <input type="radio" name="branch" value="MBA">
+        <span>MBA</span>
+        </label>
+    </div>
+    </div>
+
+      <button type="submit">Add Student</button>
+    </form>
+    <br><br>
+    <div class="student-list">
+      <h2>Students List</h2>
+      <ul id="studentsList"></ul>
+    </div>
+  </div>
+
+  <script>
+    // Load students on page load
+    window.onload = loadStudents;
+
+    const form = document.getElementById('studentForm');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const studentName = document.getElementById('studentName').value.trim();
+      const studentNumber = document.getElementById('studentNumber').value.trim();
+      const studentEmail = document.getElementById('studentEmail').value.trim();
+      const selectedBranch = document.querySelector('input[name="branch"]:checked');
+      const studentBranch = selectedBranch ? selectedBranch.value : "";
+
+        if (!studentName || !studentNumber || !studentEmail || !studentBranch) {
+        alert("Please fill all fields including branch");
+        return;
+        }
+
+      try {
+        const response = await fetch('/addStudent', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            studentName,
+            studentNumber,
+            studentEmail,
+            studentBranch
+          }),
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          alert('Student added successfully!');
+          form.reset();
+          loadStudents();
+        } else {
+          alert('Error: ' + data.message);
+        }
+
+      } catch (error) {
+        console.error(error);
+        alert('Server error. Try again.');
+      }
+    });
+
+    async function loadStudents() {
+      try {
+        const response = await fetch('/students');
+        const students = await response.json();
+
+        const list = document.getElementById('studentsList');
+        list.innerHTML = '';
+
+        if (!students || students.length === 0) {
+          list.innerHTML = '<li>No students found</li>';
+          return;
+        }
+
+        students.forEach(student => {
+          const li = document.createElement('li');
+          li.innerHTML = `
+            <strong>${student.studentName}</strong><br>
+            Roll: ${student.studentNumber}<br>
+            Email: ${student.studentEmail}<br>
+            Branch: ${student.studentBranch}<br>
+
+          `;
+          list.appendChild(li);
+        });
+
+      } catch (error) {
+        console.error(error);
+        document.getElementById('studentsList').innerHTML =
+          '<li>Error loading students</li>';
+      }
+    }
+  </script>
+</body>
+</html>
